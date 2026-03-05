@@ -1,0 +1,130 @@
+name: Deploy Tenant
+
+# Reusable workflow – called by deploy.yml with a tenant name.
+# Each call targets one Entra ID tenant with its own OIDC credentials
+# and compiled .bicepparam file.
+
+on:
+  workflow_call:
+    inputs:
+      tenant:
+        description: 'Tenant directory name (e.g. tenant-a)'
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  # ── Load tenant config ──
+  load-config:
+    name: Load config (${{ inputs.tenant }})
+    runs-on: ubuntu-latest
+    outputs:
+      location: ${{ steps.cfg.outputs.location }}
+      resource_group: ${{ steps.cfg.outputs.resource_group }}
+      mgmt_group: ${{ steps.cfg.outputs.mgmt_group }}
+      client_id_secret: ${{ steps.cfg.outputs.client_id_secret }}
+      tenant_id_secret: ${{ steps.cfg.outputs.tenant_id_secret }}
+      subscription_id_secret: ${{ steps.cfg.outputs.subscription_id_secret }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse tenant.yaml
+        id: cfg
+        run: |
+          pip install -q pyyaml
+          python3 -c "
+          import yaml, os
+          with open('tenants/${{ inputs.tenant }}/tenant.yaml') as f:
+              cfg = yaml.safe_load(f)
+          mg_ids = cfg.get('scopeManagementGroupIds') or []
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write(f\"location={cfg['location']}\n\")
+              out.write(f\"resource_group={cfg['resourceGroup']}\n\")
+              out.write(f\"mgmt_group={mg_ids[0] if mg_ids else ''}\n\")
+              out.write(f\"client_id_secret={cfg['azureClientIdSecret']}\n\")
+              out.write(f\"tenant_id_secret={cfg['azureTenantIdSecret']}\n\")
+              out.write(f\"subscription_id_secret={cfg['azureSubscriptionIdSecret']}\n\")
+          "
+
+  # ── Compile ──
+  compile:
+    name: Compile (${{ inputs.tenant }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pyyaml
+      - name: Compile tenant params
+        run: python3 scripts/compile.py ${{ inputs.tenant }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiled-${{ inputs.tenant }}
+          path: tenants/${{ inputs.tenant }}/compiled.bicepparam
+
+  # ── Validate & What-If ──
+  validate:
+    name: Validate (${{ inputs.tenant }})
+    needs: [load-config, compile]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: compiled-${{ inputs.tenant }}
+          path: tenants/${{ inputs.tenant }}/
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets[needs.load-config.outputs.client_id_secret] }}
+          tenant-id: ${{ secrets[needs.load-config.outputs.tenant_id_secret] }}
+          subscription-id: ${{ secrets[needs.load-config.outputs.subscription_id_secret] }}
+
+      - name: Bicep Lint
+        run: az bicep build --file infra/bicep/main.bicep --stdout > /dev/null
+
+      - name: What-If Preview
+        run: |
+          az group create \
+            --name ${{ needs.load-config.outputs.resource_group }} \
+            --location ${{ needs.load-config.outputs.location }} \
+            --output none 2>/dev/null || true
+          az deployment group what-if \
+            --resource-group ${{ needs.load-config.outputs.resource_group }} \
+            --template-file infra/bicep/main.bicep \
+            --parameters tenants/${{ inputs.tenant }}/compiled.bicepparam
+
+  # ── Deploy (main only) ──
+  deploy:
+    name: Deploy (${{ inputs.tenant }})
+    needs: [load-config, compile, validate]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.tenant }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: compiled-${{ inputs.tenant }}
+          path: tenants/${{ inputs.tenant }}/
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets[needs.load-config.outputs.client_id_secret] }}
+          tenant-id: ${{ secrets[needs.load-config.outputs.tenant_id_secret] }}
+          subscription-id: ${{ secrets[needs.load-config.outputs.subscription_id_secret] }}
+
+      - name: Deploy
+        run: |
+          chmod +x scripts/deploy.sh
+          MGMT_GROUP="${{ needs.load-config.outputs.mgmt_group }}"
+          ./scripts/deploy.sh \
+            -t ${{ inputs.tenant }} \
+            -g ${{ needs.load-config.outputs.resource_group }} \
+            -l ${{ needs.load-config.outputs.location }} \
+            ${MGMT_GROUP:+-m "$MGMT_GROUP"}

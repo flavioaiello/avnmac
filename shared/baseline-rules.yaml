@@ -1,0 +1,91 @@
+# Shared Baseline Rules
+#
+# These rules are enforced across ALL tenants. They represent the
+# corporate security baseline and cannot be overridden by tenant-
+# specific configurations.
+#
+# Exception requests are submitted as YAML files in the
+# tenants/<tenant>/exceptions/ directory and merged at deploy time.
+#
+# Rule priorities 1–999 are reserved for baseline rules.
+# Exception priorities should use 1000+ to avoid conflicts.
+
+networkGroups:
+  - name: ng-all-vnets
+    description: "All VNets – baseline guardrails"
+  - name: ng-prod
+    description: "Production VNets – stricter controls"
+  - name: ng-nonprod
+    description: "Non-production VNets – relaxed exceptions for dev/test"
+
+ruleCollections:
+  # ── Baseline: deny high-risk inbound ports (all VNets) ──
+  - name: rc-baseline-deny-high-risk
+    description: "Deny inbound traffic on high-risk ports across all VNets"
+    networkGroupNames:
+      - ng-all-vnets
+    rules:
+      - name: deny-inbound-rdp
+        description: "Deny inbound RDP (TCP/3389)"
+        priority: 100
+        access: Deny
+        direction: Inbound
+        protocol: Tcp
+        destinationPortRanges: ["3389"]
+
+      - name: deny-inbound-ssh
+        description: "Deny inbound SSH (TCP/22)"
+        priority: 110
+        access: Deny
+        direction: Inbound
+        protocol: Tcp
+        destinationPortRanges: ["22"]
+
+      - name: deny-inbound-smb
+        description: "Deny inbound SMB (TCP/445)"
+        priority: 120
+        access: Deny
+        direction: Inbound
+        protocol: Tcp
+        destinationPortRanges: ["445"]
+
+      - name: deny-inbound-telnet
+        description: "Deny inbound Telnet (TCP/23)"
+        priority: 130
+        access: Deny
+        direction: Inbound
+        protocol: Tcp
+        destinationPortRanges: ["23"]
+
+      - name: deny-inbound-ftp
+        description: "Deny inbound FTP (TCP/21)"
+        priority: 140
+        access: Deny
+        direction: Inbound
+        protocol: Tcp
+        destinationPortRanges: ["21"]
+
+      - name: deny-inbound-http
+        description: "Deny inbound plain HTTP (TCP/80)"
+        priority: 150
+        access: Deny
+        direction: Inbound
+        protocol: Tcp
+        destinationPortRanges: ["80"]
+
+  # ── Prod-only: deny all outbound Internet ──
+  - name: rc-prod-deny-outbound-internet
+    description: "Deny direct outbound Internet from production VNets"
+    networkGroupNames:
+      - ng-prod
+    rules:
+      - name: deny-outbound-internet
+        description: "Deny outbound to Internet service tag"
+        priority: 200
+        access: Deny
+        direction: Outbound
+        protocol: Any
+        destinations:
+          - addressPrefix: Internet
+            addressPrefixType: ServiceTag
+        destinationPortRanges: ["0-65535"]

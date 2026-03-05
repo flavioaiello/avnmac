@@ -1,0 +1,21 @@
+# Tenant – Local / environment-specific overrides (TEMPLATE)
+#
+# Copy this file to tenant.local.yaml and fill in your real values.
+# tenant.local.yaml is gitignored and will NOT be committed.
+
+# Management groups scoped to this tenant's landing zone
+# (leave empty if using subscription-scoped deployment)
+scopeManagementGroupIds: []
+#  - "my-landingzone-mg"
+
+# Subscription-scoped (alternative to management group scope)
+# scopeSubscriptionIds:
+#   - "00000000-0000-0000-0000-000000000000"
+
+# Log Analytics workspace resource ID (leave empty to skip diagnostics)
+logAnalyticsWorkspaceId: ""
+# logAnalyticsWorkspaceId: "/subscriptions/.../resourceGroups/.../providers/Microsoft.OperationalInsights/workspaces/..."
+
+# Management subnet CIDR for SSH/RDP exceptions
+managementSubnetCidr: ""
+# managementSubnetCidr: "10.x.255.0/24"

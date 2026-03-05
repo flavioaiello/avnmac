@@ -1,0 +1,34 @@
+# Exception Request Schema
+#
+# File: tenants/<tenant>/exceptions/<team-or-purpose>.yaml
+#
+# Each exception file adds rule collections that are MERGED with the
+# shared baseline at deploy time. Exceptions use the AlwaysAllow action
+# to override baseline Deny rules where approved.
+#
+# Guidelines:
+#   - Use priorities >= 1000 to avoid collisions with baseline rules (1–999)
+#   - Every exception MUST have an approval reference (PR number, ticket ID)
+#   - Exceptions target existing network groups defined in the baseline
+#
+# Schema:
+#   approval: <ticket or PR reference>
+#   ruleCollections:
+#     - name: rc-exception-<descriptive-name>
+#       description: <why this exception is needed>
+#       networkGroupNames: [ng-all-vnets | ng-prod | ng-nonprod]
+#       rules:
+#         - name: <rule-name>
+#           description: <what it allows>
+#           priority: <1000+>
+#           access: AlwaysAllow | Allow
+#           direction: Inbound | Outbound
+#           protocol: Tcp | Udp | Any | ...
+#           sources:
+#             - addressPrefix: <CIDR or ServiceTag>
+#               addressPrefixType: IPPrefix | ServiceTag
+#           destinationPortRanges: ["<port>"]
+
+# Example:
+approval: "PR-42"
+ruleCollections: []

@@ -1,0 +1,19 @@
+# Exception: Allow RDP from Tenant C jumpbox subnet
+
+approval: "PR-201"
+ruleCollections:
+  - name: rc-exception-jumpbox-rdp
+    description: "Allow RDP from Tenant C jumpbox subnet"
+    networkGroupNames:
+      - ng-nonprod
+    rules:
+      - name: allow-rdp-from-jumpbox
+        description: "AlwaysAllow RDP from jumpbox subnet for non-prod"
+        priority: 1010
+        access: AlwaysAllow
+        direction: Inbound
+        protocol: Tcp
+        sources:
+          - addressPrefix: "10.4.250.0/24"
+            addressPrefixType: IPPrefix
+        destinationPortRanges: ["3389"]

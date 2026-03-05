@@ -1,0 +1,22 @@
+# Exception: Allow SSH from Tenant A management subnet
+#
+# Approved via PR review. This exception allows the management
+# team to SSH into VMs from the designated management subnet.
+
+approval: "PR-101"
+ruleCollections:
+  - name: rc-exception-mgmt-ssh
+    description: "Allow SSH from Tenant A management subnet"
+    networkGroupNames:
+      - ng-all-vnets
+    rules:
+      - name: allow-ssh-from-mgmt
+        description: "AlwaysAllow SSH from management subnet"
+        priority: 1000
+        access: AlwaysAllow
+        direction: Inbound
+        protocol: Tcp
+        sources:
+          - addressPrefix: "10.1.255.0/24"
+            addressPrefixType: IPPrefix
+        destinationPortRanges: ["22"]

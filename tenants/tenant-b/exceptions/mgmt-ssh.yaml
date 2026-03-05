@@ -1,0 +1,19 @@
+# Exception: Allow SSH from Tenant B management subnet
+
+approval: "PR-102"
+ruleCollections:
+  - name: rc-exception-mgmt-ssh
+    description: "Allow SSH from Tenant B management subnet"
+    networkGroupNames:
+      - ng-all-vnets
+    rules:
+      - name: allow-ssh-from-mgmt
+        description: "AlwaysAllow SSH from management subnet"
+        priority: 1000
+        access: AlwaysAllow
+        direction: Inbound
+        protocol: Tcp
+        sources:
+          - addressPrefix: "10.2.255.0/24"
+            addressPrefixType: IPPrefix
+        destinationPortRanges: ["22"]

@@ -1,0 +1,46 @@
+name: Deploy AVNM Security Admin Rules
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'infra/bicep/**'
+      - 'shared/**'
+      - 'tenants/**'
+      - 'scripts/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infra/bicep/**'
+      - 'shared/**'
+      - 'tenants/**'
+      - 'scripts/**'
+
+permissions:
+  id-token: write
+  contents: read
+
+# ──────────────────────────────────────────
+# Fan-out: one reusable workflow per tenant
+# ──────────────────────────────────────────
+jobs:
+  tenant-a:
+    name: Tenant A
+    uses: ./.github/workflows/deploy-tenant.yml
+    with:
+      tenant: tenant-a
+    secrets: inherit
+
+  tenant-b:
+    name: Tenant B
+    uses: ./.github/workflows/deploy-tenant.yml
+    with:
+      tenant: tenant-b
+    secrets: inherit
+
+  tenant-c:
+    name: Tenant C
+    uses: ./.github/workflows/deploy-tenant.yml
+    with:
+      tenant: tenant-c
+    secrets: inherit

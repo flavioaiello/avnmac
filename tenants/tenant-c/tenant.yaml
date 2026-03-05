@@ -1,0 +1,25 @@
+# Tenant C – Configuration
+
+tenant: tenant-c
+displayName: "Tenant C"
+
+azureClientIdSecret: TENANT_C_CLIENT_ID
+azureTenantIdSecret: TENANT_C_TENANT_ID
+azureSubscriptionIdSecret: TENANT_C_SUBSCRIPTION_ID
+
+location: northeurope
+extraRegions: []
+resourceGroup: rg-avnm-tenant-c
+networkManagerName: avnm-avnmac-tenant-c
+securityAdminConfigName: sac-baseline
+
+# Environment-specific values (subscription IDs, management groups,
+# Log Analytics workspace, CIDR) are in tenant.local.yaml (gitignored).
+# Copy from tenants/tenant.local.yaml.example if missing.
+
+tags:
+  project: avnmac
+  environment: sandbox
+  managedBy: bicep
+  tenant: tenant-c
+

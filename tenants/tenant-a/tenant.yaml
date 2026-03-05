@@ -1,0 +1,33 @@
+# Tenant A – Configuration
+#
+# Tenant-specific settings for Tenant A.
+# Baseline rules from shared/baseline-rules.yaml are automatically merged.
+
+tenant: tenant-a
+displayName: "Tenant A"
+
+# Azure identity for this tenant (OIDC federation)
+# Secrets are stored in GitHub environment: tenant-a
+azureClientIdSecret: TENANT_A_CLIENT_ID
+azureTenantIdSecret: TENANT_A_TENANT_ID
+azureSubscriptionIdSecret: TENANT_A_SUBSCRIPTION_ID
+
+# Deployment targets
+location: switzerlandnorth
+extraRegions: []
+resourceGroup: rg-avnm-tenant-a
+networkManagerName: avnm-avnmac-tenant-a
+securityAdminConfigName: sac-baseline
+
+# Environment-specific values (subscription IDs, management groups,
+# Log Analytics workspace, CIDR) are in tenant.local.yaml (gitignored).
+# Copy from tenants/tenant.local.yaml.example if missing.
+
+# Resource tags
+tags:
+  project: avnmac
+  environment: sandbox
+  managedBy: bicep
+  tenant: tenant-a
+
+
